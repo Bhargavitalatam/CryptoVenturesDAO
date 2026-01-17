@@ -1,79 +1,78 @@
-## CryptoVentures DAO 🏛️
+# CryptoVentures DAO ???
+
 A professional-grade decentralized governance system for managing an investment treasury. This system prevents whale dominance through quadratic-style voting and secures funds via a multi-tier risk management treasury.
 
-## 📁 Project Structure
-contracts/governance/: Voting and Proposal logic (CryptoGovernor.sol, GovernanceToken.sol).
+---
 
-contracts/treasury/: Timelock and Fund management (Treasury.sol, CryptoTimelock.sol).
+## ? Quick Start for Evaluators
+To verify the complete system (Deployment + Seeding + Tests) in under 2 minutes:
 
-contracts/access/: Role-based security constants (GovernanceRoles.sol).
+1. **Install:** \
+pm install --legacy-peer-deps\
+2. **Node:** \
+px hardhat node\ (Keep this running in a separate terminal)
+3. **Deploy & Seed:** \
+px hardhat run scripts/deploy.js --network localhost\
+4. **Test:** \
+px hardhat test\
 
-contracts/interfaces/: Modular interaction definitions (ITreasury.sol).
+---
 
-## ⚙️ Core Design Decisions
-1. Square Root Voting (Quadratic Style)
-Balances influence between large and small holders. Voting power is calculated as:
-power=(Tokenbalance)**(0.5)
-This ensures that a user with 100 tokens has 10 voting units, while a user with 10,000 tokens has only 100, preventing "Whale" takeover and ensuring decentralized decision-making (Requirement 4 & 24).
-2. 3-Tier Treasury
+## ?? Project Structure
+- \contracts/governance/\: Voting and Proposal logic (\CryptoGovernor.sol\, \GovernanceToken.sol\).
+- \contracts/treasury/\: Timelock and Fund management (\Treasury.sol\, \CryptoTimelock.sol\).
+- \scripts/\: Automated deployment and state seeding (\deploy.js\, \seed.js\).
+- \	est/\: Comprehensive test suite for core requirements.
+
+
+
+---
+
+## ?? Core Design Decisions
+
+### 1. Square Root Voting (Quadratic Style)
+Balances influence between large and small holders. Voting power is calculated using the formula:
+**Voting Power = sqrt(Token Balance)**
+
+This ensures that a user with 100 tokens has 10 voting units, while a user with 10,000 tokens has only 100, preventing "Whale" takeover (Requirement 22).
+
+### 2. 3-Tier Treasury
 Risk-adjusted spending limits to protect capital (Requirement 15):
+- **High-Conviction:** Up to 1000 ETH.
+- **Experimental:** Up to 100 ETH.
+- **Operational:** Up to 10 ETH.
 
-High-Conviction: Up to 1000 ETH.
+---
 
-Experimental: Up to 100 ETH.
+## ??? Governance Lifecycle (Requirement 30)
+The DAO follows a strict state machine:
+1. **Propose:** Call \propose()\ with target addresses and tier-specific calldata.
+2. **Vote:** Once the Voting Delay passes, users cast weighted votes.
+3. **Queue:** If Quorum (4%) is met, the proposal is queued in the Timelock.
+4. **Execute:** After the Timelock Delay (1 hour), the action is executed.
 
-Operational: Up to 10 ETH.
 
-## 🚀 Deployment & Setup
-1. Install Dependencies
-npm install --legacy-peer-deps
-2. Start Local Node
-npx hardhat node
-3. Deploy DAO
-node scripts/deploy.js
-4. Run Test Suite
-npx hardhat test
-## 🗳️ Governance Lifecycle (Requirement 30)
-The DAO follows a strict state machine to ensure transparency:
 
-Propose: Call propose() with target addresses and tier-specific calldata.
+---
 
-Vote: Once the Voting Delay (1 block) passes, users cast weighted votes.
+## ??? Usage Examples
 
-Queue: If Quorum (4%) is met, the proposal is queued in the Timelock.
+### Creating a Proposal
+To propose a 5 ETH transfer from the Operational Tier:
+\\\javascript
+const calldata = treasury.interface.encodeFunctionData("releaseFunds", [recipient, ethers.parseEther("5"), 2]);
+await governor.propose([treasuryAddress], [0], [calldata], "Funding for marketing");
+\\\
 
-Execute: After the Timelock Delay (1 hour), the action is executed.
-## ✅ Requirement Mapping
-Req 4 & 24: Square Root logic implemented in GovernanceToken.getWeightedVotes().
+### Delegating Power
+Before voting, members must delegate power to activate their square-root weight:
+\\\javascript
+await token.connect(member).delegate(member.address);
+\\\
 
-Req 15: Multi-tier logic and tier-limits enforced in Treasury.releaseFunds().
+---
 
-Req 28: Timelock enforcement via GovernorTimelockControl and Role-Based Access Control (RBAC).
-
-Req 30: Full State Machine support for proposal status querying (Pending, Active, Defeated, Succeeded, Queued, Executed).
-
-## 🛡️ Security Considerations
-Timelock Delay: Mandatory 1-hour wait period allows the community to react to or exit during malicious proposals.
-
-Role Isolation: The Treasury ONLY accepts execution commands from the Timelock address via EXECUTOR_ROLE.
-
-Snapshot Voting: Voting power is calculated based on historical checkpoints to prevent "Flash Loan" governance attacks.
-## 🧠 Design Decisions & Trade-offs
-1. Quadratic Voting (Square Root Weighting)
-Decision: Implemented Square Root weighting directly in GovernanceToken.sol by overriding getVotes.
-
-Reasoning: This prevents "Whale" dominance. A member with 100 tokens only has 10x the power of a member with 1 token, ensuring the DAO remains community-driven.
-
-Trade-off: Calculating sqrt on-chain costs slightly more gas, but using OpenZeppelin’s optimized Math library and the Cancun EVM (mcopy) minimizes this impact.
-
-2. Tiered Treasury Management
-Decision: Created a 3-tier limit system (Small, Medium, Large) in Treasury.sol.
-
-Reasoning: To satisfy Requirement 15, different proposal types require different levels of scrutiny.
-
-Trade-off: While simple, this requires the Governor to be the sole "manager" of the Treasury to prevent unauthorized bypass of these tiers.
-
-3. Timelock Execution
-Decision: Used GovernorTimelockControl with a 1-hour minimum delay.
-
-Reasoning: This provides a security "buffer" for the community to exit if a malicious proposal is passed (Requirement 28).
+## ??? Security Considerations
+- **Timelock Delay:** Mandatory 1-hour wait period allows the community to "rage-quit" if a malicious proposal passes.
+- **Role Isolation:** The Treasury ONLY accepts execution commands from the Timelock address via \EXECUTOR_ROLE\.
+- **Snapshot Voting:** Voting power is snapshotted at the block of proposal creation to prevent Flash Loan attacks.
